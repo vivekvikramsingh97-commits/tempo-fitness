@@ -44,8 +44,17 @@ With a free Apple ID the app works for 7 days before it needs reinstalling. A pa
 |---|---|---|---|
 | Camera | `CAMERA` | `NSCameraUsageDescription` | The first time a workout or the rep counter needs it, after Tempo explains why |
 | Notifications | `POST_NOTIFICATIONS` | System prompt | Only when you turn on training day reminders |
+| Workouts in Health Connect / Apple Health | `health.READ_EXERCISE`, `health.WRITE_EXERCISE` | HealthKit workouts (`NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription`) | Only when you turn it on under You → Connected apps |
 
 If someone refuses, Tempo keeps working with manual counting and offers a button that opens the phone's settings. Video never leaves the phone.
+
+## Connected apps
+
+Under **You → Connected apps**:
+
+- **Health Connect (Android) / Apple Health (iPhone).** Each finished workout is saved as an exercise session. Tempo also reads sessions other apps saved in the last two weeks, so runs from **Nike Run Club**, Strava or a watch show in your week, and after a run of 20+ minutes the next strength workout leans on your upper body. Only workouts are requested. Code: `TempoHealthPlugin.kt` and `ios/App/App/CapacitorView.swift`. Health Connect needs the Health Connect app (built into Android 14+). Publishing on Google Play needs a Health Connect declaration in the Play Console. On iPhone, the app must be signed with a team that can use the HealthKit capability.
+- **Strava.** Each finished workout is added as a Strava activity. Strava gives every developer app its own keys, so you create one at [strava.com/settings/api](https://www.strava.com/settings/api), set the *Authorization Callback Domain* to `localhost`, and paste the Client ID and Secret into Tempo once. Keys and tokens stay in the phone's app storage and never go into backups. Strava currently requires a subscription for API use, and a new API app covers 1 athlete (10 after a self-service upgrade).
+- **Nike Run Club** has no public API. It writes runs to Health Connect and Apple Health, which is how Tempo sees them.
 
 ## What the phone apps add
 

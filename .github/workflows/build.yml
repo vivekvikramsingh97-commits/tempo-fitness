@@ -34,6 +34,7 @@ jobs:
           sleep 1
           node tests/flow.cjs
           node tests/audit.cjs
+          node tests/connect.cjs
       - uses: actions/cache@v4
         with: { path: .cache, key: pose-model-lite-v1 }
       - name: Real tracker on photos of real people

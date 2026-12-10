@@ -20,6 +20,21 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Tempo saves each workout you finish to Apple Health.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Tempo reads workouts other apps saved, like runs from Nike Run Club, to show them in your week and go easier on your legs after a run. Nothing leaves your phone.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Strava login</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.vivekvikramsingh.tempo</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Tempo watches you move and counts your reps. Video stays on your phone and is never saved.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

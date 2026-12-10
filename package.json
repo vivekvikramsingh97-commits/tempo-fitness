@@ -1,6 +1,6 @@
 {
   "name": "tempo-fitness",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Tempo: workouts built around your day, with camera rep counting",
   "engines": {
@@ -17,6 +17,7 @@
   "dependencies": {
     "@capacitor/android": "^9.1.1",
     "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
     "@capacitor/core": "^9.1.1",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
