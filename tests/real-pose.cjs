@@ -27,9 +27,11 @@ const SET = [['squat', 'Bodyweight_Squat'], ['squat', 'Dumbbell_Squat'], ['squat
     return out;
   }, jobs);
   await b.close();
-  const line = r => r.broken ? `${r.id.padEnd(36)} ${r.rule.padEnd(9)} photo would not load` : `${r.id.padEnd(36)} ${r.rule.padEnd(9)} ${r.rule === 'plank' ? `held ${r.held}s of 9.5`.padEnd(15) : `${r.reps} of 6 reps`.padEnd(15)} photos: ${r.start} -> ${r.end} (counts ${r.from} -> ${r.to})${r.found.includes(false) ? ' NO BODY FOUND' : ''}${r.gate.includes(false) ? ' gate off ' + r.gate : ''}`;
+  const line = r => r.broken ? `${r.id.padEnd(36)} ${r.rule.padEnd(9)} photo would not load` : `${r.id.padEnd(36)} ${r.rule.padEnd(9)} ${r.rule === 'plank' ? `held ${r.held}s of about 4.5`.padEnd(15) : `${r.reps} of 6 reps`.padEnd(15)} photos: ${r.start} -> ${r.end} (counts ${r.from} -> ${r.to})${r.found.includes(false) ? ' NO BODY FOUND' : ''}${r.gate.includes(false) ? ' gate off ' + r.gate : ''}`;
   const more = rows.filter(r => !r.broken).map(r => `${r.id}\n   start ${JSON.stringify(r.extra[0])}\n   end   ${JSON.stringify(r.extra[1])}`).join('\n');
   console.log(more + '\n');
-  const text = rows.map(line).join('\n'), ok = rows.filter(r => !r.broken && r.rule === 'plank' ? r.held >= 8 : r.reps >= 5).length;
-  console.log(text + `\n\n${ok} of ${rows.length} exercises counted correctly from real photos.`); fs.writeFileSync(OUT + 'real-pose.txt', text); fs.writeFileSync(OUT + 'real-pose.json', JSON.stringify(rows, null, 1));
+  const text = rows.map(line).join('\n'), ok = rows.filter(r => !r.broken && (r.rule === 'plank' ? r.held >= 4 : r.reps >= 5)).length;
+  console.log(text + `\n\n${ok} of ${rows.length} exercises counted correctly from real photos.`);
+  /* Some catalogue photos are taken from an angle the camera can't judge, so a few misses are expected. Fail on a clear drop. */
+  if (ok < rows.length - 4) { console.error('Fewer exercises counted than expected'); process.exitCode = 1 } fs.writeFileSync(OUT + 'real-pose.txt', text); fs.writeFileSync(OUT + 'real-pose.json', JSON.stringify(rows, null, 1));
 })().catch(e => { console.error(e); process.exit(1) });

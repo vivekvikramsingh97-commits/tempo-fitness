@@ -6,7 +6,7 @@ function fig(hip,torso,thigh,shin,uarm,farm,opt={}){const p=Array.from({length:3
 // deg: 0=right, 90=down, 180=left, 270=up.   t: 0=start .. 1=far
 const mix=(a,b,t)=>a+(b-a)*t;const M={
 squat:t=>fig({x:320,y:mix(400,500,t)},mix(270,290,t),mix(90,10,t),mix(90,105,t),90,90),
-lunge:t=>fig({x:320,y:mix(400,480,t)},270,mix(90,15,t),90,90,90),
+lunge:t=>fig({x:320,y:mix(400,480,t)},270,mix(90,0,t),90,90,90),
 pushup:t=>fig({x:300,y:600},mix(335,350,t),165,165,mix(90,20,t)+0,mix(90,130,t)),
 curl:t=>fig({x:320,y:400},270,90,90,90,mix(88,-60,t),{w:45}),
 press:t=>fig({x:320,y:400},270,90,90,mix(30,-80,t),mix(-85,-88,t),{w:45,mirror:1}),
