@@ -20,12 +20,16 @@ const SET = [['squat', 'Bodyweight_Squat'], ['squat', 'Dumbbell_Squat'], ['squat
       const c = new T.Counter(j.rule, { alternate: j.alternate }); let t = 0;
       /* 6 reps: hold each position for 0.8 s, with small jitter like a real camera. */
       for (let r = 0; r < 6; r++) for (const k of [0, 1]) for (let f = 0; f < 12; f++) { t += 66; const p = poses[k] && poses[k].map(a => ({ ...a, x: a.x + (Math.random() - .5) * .004, y: a.y + (Math.random() - .5) * .004 })); c.update(p, w, h, t) }
-      out.push({ ...j, found: poses.map(Boolean), start: val(poses[0]), end: val(poses[1]), gate: poses.map(gate), reps: c.reps, held: Math.round(c.held / 1000), from: R.from, to: R.to });
+      const sc = p => p && p.map(a => ({ x: a.x * w, y: a.y * h, visibility: a.visibility })), ang = (a, b, c) => { const x = a.x - b.x, y = a.y - b.y, u = c.x - b.x, v = c.y - b.y; return Math.round(Math.acos(Math.max(-1, Math.min(1, (x * u + y * v) / (Math.hypot(x, y) * Math.hypot(u, v))))) * 180 / Math.PI) };
+      const extra = poses.map(p => { p = sc(p); if (!p) return null; const torso = Math.hypot(p[11].x - p[23].x, p[11].y - p[23].y) || 1; return { kneeL: ang(p[23], p[25], p[27]), kneeR: ang(p[24], p[26], p[28]), hipL: ang(p[11], p[23], p[25]), hipR: ang(p[12], p[24], p[26]), elbL: ang(p[11], p[13], p[15]), elbR: ang(p[12], p[14], p[16]), drop: Math.round(((p[27].y + p[28].y) / 2 - (p[23].y + p[24].y) / 2) / torso * 100) / 100, lean: Math.round(Math.atan2(Math.abs(p[11].y - p[23].y), Math.abs(p[11].x - p[23].x)) * 180 / Math.PI), vis: [13, 14, 15, 16, 25, 26, 27, 28].map(i => Math.round(p[i].visibility * 100) / 100).join(',') } });
+      out.push({ ...j, extra, found: poses.map(Boolean), start: val(poses[0]), end: val(poses[1]), gate: poses.map(gate), reps: c.reps, held: Math.round(c.held / 1000), from: R.from, to: R.to });
     }
     return out;
   }, jobs);
   await b.close();
   const line = r => r.broken ? `${r.id.padEnd(36)} ${r.rule.padEnd(9)} photo would not load` : `${r.id.padEnd(36)} ${r.rule.padEnd(9)} ${r.rule === 'plank' ? `held ${r.held}s of 9.5`.padEnd(15) : `${r.reps} of 6 reps`.padEnd(15)} photos: ${r.start} -> ${r.end} (counts ${r.from} -> ${r.to})${r.found.includes(false) ? ' NO BODY FOUND' : ''}${r.gate.includes(false) ? ' gate off ' + r.gate : ''}`;
+  const more = rows.filter(r => !r.broken).map(r => `${r.id}\n   start ${JSON.stringify(r.extra[0])}\n   end   ${JSON.stringify(r.extra[1])}`).join('\n');
+  console.log(more + '\n');
   const text = rows.map(line).join('\n'), ok = rows.filter(r => !r.broken && r.rule === 'plank' ? r.held >= 8 : r.reps >= 5).length;
   console.log(text + `\n\n${ok} of ${rows.length} exercises counted correctly from real photos.`); fs.writeFileSync(OUT + 'real-pose.txt', text); fs.writeFileSync(OUT + 'real-pose.json', JSON.stringify(rows, null, 1));
 })().catch(e => { console.error(e); process.exit(1) });
