@@ -2,10 +2,12 @@
 import re, subprocess, sys, time, xml.etree.ElementTree as ET
 
 PKG = 'com.vivekvikramsingh.tempo'
-def sh(*a, ok=False): r = subprocess.run(['adb', *a], capture_output=True, text=True); return r.stdout
+def sh(*a, ok=False):
+    try: return subprocess.run(['adb', *a], capture_output=True, text=True, timeout=40).stdout
+    except subprocess.TimeoutExpired: print('adb timed out:', a); return ''
 def shot(name): open(f'tests/out/android-{name}.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
 def nodes():
-    sh('shell', 'uiautomator', 'dump', '/sdcard/ui.xml'); x = sh('shell', 'cat', '/sdcard/ui.xml')
+    sh('shell', 'uiautomator', 'dump', '--compressed', '/sdcard/ui.xml'); x = sh('shell', 'cat', '/sdcard/ui.xml')
     try: root = ET.fromstring(x[x.index('<'):])
     except Exception: return []
     out = []
@@ -14,6 +16,7 @@ def nodes():
         if len(b) == 4: out.append((t.strip(), (int(b[0]) + int(b[2])) // 2, (int(b[1]) + int(b[3])) // 2))
     return out
 def tap(pattern, wait=20, need=True):
+    print('looking for', pattern, flush=True)
     end = time.time() + wait
     while time.time() < end:
         for t, x, y in nodes():

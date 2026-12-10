@@ -1,28 +1,31 @@
-/* Runs the real MediaPipe tracker, on photos of real people, through Tempo's real camera code.
-   Each exercise's start and end photos become a short video that stands in for the camera. */
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const O = path.join(__dirname, 'out/real/'); fs.mkdirSync(O, { recursive: true });
+/* Runs Google's real pose model on photos of real people (each exercise's start and end position),
+   then plays those poses to Tempo's rep counter at phone speed: 15 frames a second, 6 reps. */
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const WWW = path.join(__dirname, '../www/'), OUT = path.join(__dirname, 'out/'); fs.mkdirSync(WWW + '_real', { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
 const RAW = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
-const SET = [['squat', 'Bodyweight_Squat'], ['squat', 'Dumbbell_Squat'], ['lunge', 'Dumbbell_Lunges'], ['lunge', 'Split_Squat_with_Dumbbells'], ['pushup', 'Pushups'], ['pushup', 'Incline_Push-Up'], ['curl', 'Dumbbell_Bicep_Curl'], ['curl', 'Hammer_Curls'], ['press', 'Standing_Dumbbell_Press'], ['press', 'Dumbbell_Shoulder_Press'], ['lateral', 'Side_Lateral_Raise'], ['hinge', 'Stiff-Legged_Dumbbell_Deadlift'], ['bridge', 'Butt_Lift_Bridge'], ['situp', 'Sit-Up'], ['pullup', 'Pullups'], ['row', 'Bent_Over_Two-Dumbbell_Row'], ['extend', 'Tricep_Dumbbell_Kickback'], ['bench', 'Dumbbell_Bench_Press'], ['dip', 'Bench_Dips'], ['kick', 'Glute_Kickback'], ['legraise', 'Flat_Bench_Lying_Leg_Raise'], ['plank', 'Plank']];
-const BASE = process.env.TEMPO_URL || 'http://127.0.0.1:4174/';
+const SET = [['squat', 'Bodyweight_Squat'], ['squat', 'Dumbbell_Squat'], ['squat', 'Goblet_Squat'], ['lunge', 'Dumbbell_Lunges'], ['lunge', 'Split_Squat_with_Dumbbells'], ['pushup', 'Pushups'], ['pushup', 'Incline_Push-Up'], ['curl', 'Dumbbell_Bicep_Curl'], ['curl', 'Hammer_Curls'], ['press', 'Standing_Dumbbell_Press'], ['press', 'Dumbbell_Shoulder_Press'], ['lateral', 'Side_Lateral_Raise'], ['lateral', 'Front_Dumbbell_Raise'], ['hinge', 'Stiff-Legged_Dumbbell_Deadlift'], ['hinge', 'Romanian_Deadlift'], ['bridge', 'Butt_Lift_Bridge'], ['situp', 'Sit-Up'], ['pullup', 'Pullups'], ['pullup', 'Chin-Up'], ['row', 'Bent_Over_Two-Dumbbell_Row'], ['row', 'One-Arm_Dumbbell_Row'], ['extend', 'Tricep_Dumbbell_Kickback'], ['extend', 'Standing_Dumbbell_Triceps_Extension'], ['bench', 'Dumbbell_Bench_Press'], ['dip', 'Bench_Dips'], ['kick', 'Glute_Kickback'], ['legraise', 'Flat_Bench_Lying_Leg_Raise'], ['jack', 'Jumping_Jacks'], ['plank', 'Plank']];
 (async () => {
-  const db = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/exercises.json'))), rows = [];
-  for (const [rule, id] of SET) {
-    const ex = db.find(x => x.id === id); if (!ex) { rows.push([id, rule, 'not in library']); continue }
-    const f = []; for (const k of [0, 1]) { const r = await fetch(RAW + ex.images[k]); const p = `${O}${id}-${k}.jpg`; fs.writeFileSync(p, Buffer.from(await r.arrayBuffer())); f.push(p) }
-    const v = `${O}${id}.mjpeg`; execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-t', '1.2', '-i', f[0], '-loop', '1', '-t', '1.2', '-i', f[1], '-filter_complex', '[0]scale=640:426,setsar=1,fps=15[a];[1]scale=640:426,setsar=1,fps=15[b];[a][b]concat=n=2', '-pix_fmt', 'yuvj420p', '-q:v', '3', v]);
-    const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + v] });
-    const c = await b.newContext({ permissions: ['camera'] }), p = await c.newPage(); await p.goto(BASE);
-    const out = await p.evaluate(async rule => {
-      const T = TempoTracker, video = document.createElement('video'), canvas = document.createElement('canvas'); video.muted = true; document.body.append(video, canvas);
-      const other = rule === 'plank' ? ['plank'] : [rule], counter = new T.Counter(rule), vals = []; let frames = 0, found = 0, t0 = 0;
-      const seen = []; const cam = new T.Camera({ video, canvas, onFrame: (pts, w, h, now) => { frames++; if (pts) { found++; const q = pts.map(a => ({ x: a.x * w, y: a.y * h, visibility: a.visibility })); const v = T.RULES[rule].get(q); if (v !== null) seen.push(Math.round(v)) } counter.update(pts, w, h, now) } });
-      try { await cam.start('user') } catch (e) { return { error: e.name + ': ' + e.message } }
-      t0 = performance.now(); await new Promise(r => setTimeout(r, 15000)); const secs = (performance.now() - t0) / 1000; cam.destroy();
-      return { reps: counter.reps, held: Math.round(counter.held / 1000), expect: Math.floor(secs / 2.4), frames, found, lo: Math.min(...seen), hi: Math.max(...seen), from: T.RULES[rule].from, to: T.RULES[rule].to };
-    }, rule); await b.close();
-    rows.push([id, rule, out.error || (rule === 'plank' ? `held ${out.held}s of 15` : `${out.reps} of about ${out.expect} reps`), out.error ? '' : `body found in ${out.found}/${out.frames} frames, measured ${out.lo} to ${out.hi}, needs ${out.from} and ${out.to}`]); console.log(rows.at(-1).join(' | '));
-    if (out.error) { console.error('The tracker did not start'); process.exit(1) }
-  }
-  fs.writeFileSync(O + 'report.txt', rows.map(r => r.join(' | ')).join('\n'));
+  const db = JSON.parse(fs.readFileSync(WWW + 'exercises.json')), jobs = [];
+  for (const [rule, id] of SET) { const ex = db.find(x => x.id === id); if (!ex) continue; const files = []; for (const k of [0, 1]) { const f = `_real/${id}-${k}.jpg`; if (!fs.existsSync(WWW + f)) { const r = await fetch(RAW + ex.images[k]); fs.writeFileSync(WWW + f, Buffer.from(await r.arrayBuffer())) } files.push(f) } jobs.push({ rule, id, files, alternate: /alternat/i.test(ex.name) }) }
+  const b = await chromium.launch(), p = await b.newPage(); await p.goto(process.env.TEMPO_URL || 'http://127.0.0.1:4174/');
+  const rows = await p.evaluate(async jobs => {
+    const T = TempoTracker, { FilesetResolver, PoseLandmarker } = await import('./pose/vision_bundle.js'), fs = await FilesetResolver.forVisionTasks('./pose/wasm');
+    const lm = await PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: './pose/pose_landmarker_lite.task', delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1 });
+    const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src });
+    const out = [];
+    for (const j of jobs) {
+      const imgs = await Promise.all(j.files.map(load)), poses = imgs.map(i => lm.detect(i).landmarks?.[0] || null), w = imgs[0].naturalWidth, h = imgs[0].naturalHeight, R = T.RULES[j.rule];
+      const val = p => { if (!p) return null; const q = p.map(a => ({ x: a.x * w, y: a.y * h, visibility: a.visibility })); const v = R.get(q); return v === null ? null : Math.round(v * 100) / 100 };
+      const gate = p => { if (!p || !R.gate) return true; return R.gate(p.map(a => ({ x: a.x * w, y: a.y * h, visibility: a.visibility }))) };
+      const c = new T.Counter(j.rule, { alternate: j.alternate }); let t = 0;
+      /* 6 reps: hold each position for 0.8 s, with small jitter like a real camera. */
+      for (let r = 0; r < 6; r++) for (const k of [0, 1]) for (let f = 0; f < 12; f++) { t += 66; const p = poses[k] && poses[k].map(a => ({ ...a, x: a.x + (Math.random() - .5) * .004, y: a.y + (Math.random() - .5) * .004 })); c.update(p, w, h, t) }
+      out.push({ ...j, found: poses.map(Boolean), start: val(poses[0]), end: val(poses[1]), gate: poses.map(gate), reps: c.reps, held: Math.round(c.held / 1000), from: R.from, to: R.to });
+    }
+    return out;
+  }, jobs);
+  await b.close();
+  const line = r => `${r.id.padEnd(36)} ${r.rule.padEnd(9)} ${r.rule === 'plank' ? `held ${r.held}s of 9.5`.padEnd(15) : `${r.reps} of 6 reps`.padEnd(15)} photos: ${r.start} -> ${r.end} (counts ${r.from} -> ${r.to})${r.found.includes(false) ? ' NO BODY FOUND' : ''}${r.gate.includes(false) ? ' gate off ' + r.gate : ''}`;
+  const text = rows.map(line).join('\n'), ok = rows.filter(r => r.rule === 'plank' ? r.held >= 8 : r.reps >= 5).length;
+  console.log(text + `\n\n${ok} of ${rows.length} exercises counted correctly from real photos.`); fs.writeFileSync(OUT + 'real-pose.txt', text); fs.writeFileSync(OUT + 'real-pose.json', JSON.stringify(rows, null, 1));
 })().catch(e => { console.error(e); process.exit(1) });

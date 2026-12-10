@@ -10,10 +10,16 @@ on:
 permissions:
   contents: write
 
+# A tag and a branch pushed together build once.
+concurrency:
+  group: build-${{ github.sha }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Test the app
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,7 +42,7 @@ jobs:
           npm run build
           python3 -m http.server 4174 --directory www >/dev/null 2>&1 &
           sleep 1
-          node tests/real-pose.cjs
+          node tests/real-pose.cjs | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-screens, path: tests/out, retention-days: 14 }
@@ -70,6 +76,7 @@ jobs:
     name: Run on an Android emulator
     needs: android
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -84,7 +91,7 @@ jobs:
           target: google_apis
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-front emulated -camera-back virtualscene
-          script: mkdir -p tests/out && adb install -r dist/Tempo.apk && python3 tests/android-check.py
+          script: mkdir -p tests/out && adb install -r dist/Tempo.apk && timeout 600 python3 -u tests/android-check.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-screens, path: tests/out }
