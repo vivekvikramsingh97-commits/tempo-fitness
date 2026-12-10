@@ -18,7 +18,7 @@ Every push to `main` runs **Build apps** under the Actions tab. When it finishes
 - **Tempo-ios:** `Tempo-unsigned.ipa` for iPhone, and `Tempo-simulator.app.zip` for the Xcode simulator.
 - **test-screens, android-screens and ios-screens:** screenshots and reports from the automated checks.
 
-Push a tag such as `v1.0.0` to attach the apps to a GitHub release as well.
+Each successful build of `main` also updates the **Releases** page with the version in `package.json`. That's the easiest place to download the APK on your phone.
 
 ### Android
 
