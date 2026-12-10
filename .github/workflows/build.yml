@@ -1,0 +1,148 @@
+name: Build apps
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Test the app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Engine and rep-counting rules
+        run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Every screen and journey
+        run: |
+          python3 -m http.server 4173 --directory web >/dev/null 2>&1 &
+          sleep 1
+          node tests/flow.cjs
+          node tests/audit.cjs
+      - uses: actions/cache@v4
+        with: { path: .cache, key: pose-model-lite-v1 }
+      - name: Real tracker on photos of real people
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          npm run build
+          python3 -m http.server 4174 --directory www >/dev/null 2>&1 &
+          sleep 1
+          node tests/real-pose.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test-screens, path: tests/out, retention-days: 14 }
+
+  android:
+    name: Android APK
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: .cache, key: pose-model-lite-v1 }
+      - run: npm ci
+      - run: npm run build && npx cap sync android
+      - name: Build
+        working-directory: android
+        run: ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+      - run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Tempo.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/Tempo.aab
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with: { name: Tempo-android, path: dist }
+
+  android-check:
+    name: Run on an Android emulator
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Tempo-android, path: dist }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-front emulated -camera-back virtualscene
+          script: mkdir -p tests/out && adb install -r dist/Tempo.apk && python3 tests/android-check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-screens, path: tests/out }
+
+  ios:
+    name: iOS app
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/cache@v4
+        with: { path: .cache, key: pose-model-lite-v1 }
+      - run: npm ci
+      - run: npm run build && npx cap sync ios
+      - name: Build for the iPhone simulator
+        working-directory: ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | tail -25
+      - name: Build for iPhone (unsigned)
+        working-directory: ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -25
+      - name: Open it in a simulator
+        run: |
+          APP=ios/App/build/sim/Build/Products/Release-iphonesimulator/App.app
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$DEV" && xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl launch "$DEV" com.vivekvikramsingh.tempo
+          sleep 15
+          mkdir -p tests/out && xcrun simctl io "$DEV" screenshot tests/out/ios-simulator.png
+      - name: Package
+        run: |
+          mkdir -p dist/Payload
+          cp -R ios/App/build/device/Build/Products/Release-iphoneos/App.app dist/Payload/
+          (cd dist && zip -qry Tempo-unsigned.ipa Payload && rm -rf Payload)
+          (cd ios/App/build/sim/Build/Products/Release-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/dist/Tempo-simulator.app.zip" App.app)
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with: { name: Tempo-ios, path: dist }
+      - uses: actions/upload-artifact@v4
+        with: { name: ios-screens, path: tests/out }
+
+  release:
+    name: Publish a release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Tempo.apk
+            dist/Tempo.aab
+            dist/Tempo-unsigned.ipa
+            dist/Tempo-simulator.app.zip
+          body: |
+            **Android:** download Tempo.apk on your phone and open it. Allow installs from your browser or Files app when asked.
+            **iPhone:** Tempo-unsigned.ipa needs signing with your Apple ID before it will install. See the README.

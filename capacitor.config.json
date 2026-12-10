@@ -1,0 +1,13 @@
+{
+  "appId": "com.vivekvikramsingh.tempo",
+  "appName": "Tempo",
+  "webDir": "www",
+  "backgroundColor": "#0c0a0aff",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#0c0a0aff", "showSpinner": false },
+    "SystemBars": { "insetsHandling": "css", "style": "DARK" },
+    "LocalNotifications": { "smallIcon": "ic_stat_tempo", "iconColor": "#ff3b4e" }
+  }
+}
