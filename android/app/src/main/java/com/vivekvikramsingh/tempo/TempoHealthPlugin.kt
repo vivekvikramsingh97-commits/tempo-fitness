@@ -7,6 +7,8 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -22,6 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -38,7 +41,8 @@ class TempoHealthPlugin : Plugin() {
 
     private val write = HealthPermission.getWritePermission(ExerciseSessionRecord::class)
     private val read = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
-    private val wanted = setOf(write, read)
+    private val steps = HealthPermission.getReadPermission(StepsRecord::class)
+    private val wanted = setOf(write, read, steps)
 
     override fun load() {
         // Must be registered while the activity is being created, which is when Capacitor loads plugins.
@@ -157,6 +161,23 @@ class TempoHealthPlugin : Plugin() {
                 call.resolve(JSObject().put("workouts", list))
             } catch (e: Exception) {
                 call.reject(e.message ?: "Couldn’t read Health Connect")
+            }
+        }
+    }
+
+    /** Steps so far today, added up across every app and device that records them. */
+    @PluginMethod
+    fun today(call: PluginCall) {
+        if (sdk() != HealthConnectClient.SDK_AVAILABLE) return call.resolve(JSObject())
+        scope.launch {
+            try {
+                val c = client()
+                if (!c.permissionController.getGrantedPermissions().contains(steps)) return@launch call.resolve(JSObject())
+                val start = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant()
+                val r = c.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(start, Instant.now())))
+                call.resolve(JSObject().put("steps", r[StepsRecord.COUNT_TOTAL] ?: 0L))
+            } catch (e: Exception) {
+                call.resolve(JSObject())
             }
         }
     }

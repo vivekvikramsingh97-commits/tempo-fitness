@@ -23,7 +23,7 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Tempo saves each workout you finish to Apple Health.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Tempo reads workouts other apps saved, like runs from Nike Run Club, to show them in your week and go easier on your legs after a run. Nothing leaves your phone.</string>
+	<string>Tempo reads your steps and workouts other apps saved, like runs from Nike Run Club, to show them on your home screen and go easier on your legs after a run. Nothing leaves your phone.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

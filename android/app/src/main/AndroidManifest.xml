@@ -69,9 +69,10 @@
     <!-- Training day reminders. Asked for only when someone turns them on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Health Connect: only workouts. Asked for only when someone turns it on under You. -->
+    <!-- Health Connect: workouts, plus reading today's steps. Asked for only when someone turns it on under You. -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
 
     <!-- Lets Tempo speak through the phone's text-to-speech voice. -->
     <queries>

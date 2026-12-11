@@ -114,3 +114,45 @@ dialog{transition:transform .2s cubic-bezier(.2,.8,.3,1)}dialog.bye{animation:do
 @media(max-height:940px){.home-v section.card{margin-top:9px}.home-v .card{padding:11px 14px}.home-v .fold{padding:0 14px 8px}.home-v .level li{min-height:30px}.home-v .level ul{margin-top:8px}.home-v .level .eq{height:32px;margin-top:8px}.home-v .wk span{grid-template-rows:12px 26px auto}.home-v .wk em{margin-top:3px}.home-v .fh{min-height:38px}.home-v h1{font-size:27px}.home-v .lead{margin-top:4px}.home-v .level li.chal i{border:0}}
 @media(max-height:800px){.home-v .level .eq{display:none}}
 .wk .away i{background:color-mix(in srgb,var(--primary) 30%,transparent);border:1.5px solid color-mix(in srgb,var(--primary) 55%,transparent)}.wk .away b{color:var(--muted-foreground);font-weight:500}
+/* ---------- today's rings ---------- */
+.today{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;cursor:pointer}
+.rt{display:flex;align-items:center;gap:8px;min-width:0;padding:9px 8px 9px 9px;border:1px solid var(--border);border-radius:var(--xl);background:var(--card);color:inherit;font:inherit;text-align:left}
+button.rt{cursor:pointer}
+.ring{--c:125.66;position:relative;flex:none;width:40px;height:40px;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5}.ring .t{stroke:var(--secondary)}
+.ring .v{stroke:var(--primary);stroke-linecap:round;stroke-dasharray:var(--c);stroke-dashoffset:calc(var(--c)*(1 - var(--p)));transition:stroke-dashoffset .6s}
+.ring .ri{display:grid;place-items:center;color:var(--primary)}.ring .ri svg{position:static;transform:none;width:16px;height:16px;stroke-width:2.2}
+.rv{display:flex;flex-direction:column;min-width:0;line-height:1.1}.rv b{font-family:var(--head);font-stretch:112%;font-size:18px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.rv small{font-size:11px;color:var(--muted-foreground);font-weight:500}.rv em{font-style:normal;font-size:10.5px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.rt.met .ring .v{filter:drop-shadow(0 0 4px var(--primary))}.rt.met{border-color:color-mix(in srgb,var(--primary) 45%,var(--border))}
+main.enter .ring .v{animation:ring-in 1s .15s cubic-bezier(.2,.8,.2,1) backwards}
+.today .rt:nth-child(2) .ring .v{animation-delay:.27s}.today .rt:nth-child(3) .ring .v{animation-delay:.39s}
+@keyframes ring-in{from{stroke-dashoffset:var(--c)}}
+main.enter .today .rt{animation:pop-in .45s cubic-bezier(.2,.9,.3,1.2) backwards}.today .rt:nth-child(2){animation-delay:.06s!important}.today .rt:nth-child(3){animation-delay:.12s!important}
+/* little living icons */
+.ri.flame svg{transform-origin:50% 90%;animation:flicker 2.4s ease-in-out infinite}
+@keyframes flicker{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.08,.95) rotate(-3deg)}50%{transform:scale(.96,1.07) rotate(2deg)}75%{transform:scale(1.04) rotate(-1deg)}}
+.ri.walk svg{animation:stride 1.6s ease-in-out infinite}@keyframes stride{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.ri.clock svg{animation:tick 6s steps(12) infinite}@keyframes tick{to{transform:rotate(360deg)}}
+.ri.heart svg{animation:thump 1.3s ease-in-out infinite}@keyframes thump{0%,40%,100%{transform:scale(1)}20%{transform:scale(1.18)}}
+.rt.met .ring:after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--primary);opacity:0;animation:halo 2.6s 1.2s ease-out infinite}
+@keyframes halo{0%{opacity:.7;transform:scale(.9)}70%,100%{opacity:0;transform:scale(1.35)}}
+/* a slow glow behind the level */
+.card.level{position:relative;isolation:isolate;overflow:hidden}
+.aura{position:absolute;z-index:-1;width:190px;height:190px;right:-60px;top:-80px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--primary) 26%,transparent),transparent 68%);animation:drift 9s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-46px,26px) scale(1.18)}}
+/* workout summary: energy */
+.card.burn{position:relative;display:flex;align-items:center;gap:16px;margin-top:16px}
+.ring.big{--c:125.66;width:76px;height:76px}.ring.big circle{stroke-width:4.5}.ring.big .ri svg{width:28px;height:28px}
+.burn .kc{margin:2px 0 0;font-size:15px;color:var(--muted-foreground)}.burn .kc b{font-family:var(--head);font-stretch:118%;font-size:34px;font-weight:800;color:var(--foreground);letter-spacing:-.02em;margin-right:2px}
+.food{display:inline-flex;margin-top:6px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary);font-size:12.5px;font-weight:600}
+main.enter .food{animation:pop-in .4s .9s cubic-bezier(.2,1.4,.4,1) backwards}
+main.enter .burn .ring .v{animation-duration:1.4s}
+.burn .hit{position:absolute;inset:0;background:none;border:0;cursor:pointer}
+.trio>button{padding:11px 14px;font:inherit;font-size:13px;color:var(--muted-foreground);background:none;border:0;border-left:1px solid var(--border);text-align:left;cursor:pointer}
+ul.dots{margin:12px 0 0;padding-left:18px;display:grid;gap:8px;font-size:14px;line-height:1.45}
+@media(max-height:940px){.home-v .today{margin-top:10px}.home-v .rt{padding:7px 7px 7px 8px}.home-v .ring{width:36px;height:36px}.home-v .rv b{font-size:16px}}
+@media(max-height:940px){.home-v .level .eq{display:none}.home-v .level li{min-height:29px}.home-v .level ul{margin-top:6px}.home-v .fh{min-height:36px}.home-v .wk span{grid-template-rows:12px 22px auto}}
+@media(max-height:940px){.home-v .lead{font-size:14.5px;line-height:1.4}.home-v .hi{margin-bottom:2px}.home-v section.card{margin-top:8px}.home-v .today{margin-top:10px}}
+@media(max-height:940px){.home-v main,.home-v{padding-bottom:16px}.home-v .level li{min-height:28px}}

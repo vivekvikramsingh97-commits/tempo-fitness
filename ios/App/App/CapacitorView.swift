@@ -28,11 +28,13 @@ public class TempoHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "connect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveWorkout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recentWorkouts", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "today", returnType: CAPPluginReturnPromise)
     ]
 
     private let store = HKHealthStore()
     private let workouts = HKObjectType.workoutType()
+    private let steps = HKQuantityType(.stepCount)
 
     // Apple never tells apps whether reading was allowed, only writing.
     private func result() -> [String: Any] {
@@ -47,7 +49,7 @@ public class TempoHealthPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func connect(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else { return call.resolve(["available": false]) }
-        store.requestAuthorization(toShare: [workouts], read: [workouts]) { _, error in
+        store.requestAuthorization(toShare: [workouts], read: [workouts, steps]) { _, error in
             DispatchQueue.main.async {
                 if let error = error { return call.reject(error.localizedDescription) }
                 call.resolve(self.result())
@@ -105,6 +107,17 @@ public class TempoHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                 ]
             }
             DispatchQueue.main.async { call.resolve(["workouts": list]) }
+        }
+        store.execute(query)
+    }
+
+    /// Steps so far today, from iPhone and Apple Watch together.
+    @objc func today(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { return call.resolve([:]) }
+        let start = Calendar.current.startOfDay(for: Date())
+        let query = HKStatisticsQuery(quantityType: steps, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: Date()), options: .cumulativeSum) { _, stats, _ in
+            let n = stats?.sumQuantity()?.doubleValue(for: .count())
+            DispatchQueue.main.async { call.resolve(n.map { ["steps": $0] } ?? [:]) }
         }
         store.execute(query)
     }

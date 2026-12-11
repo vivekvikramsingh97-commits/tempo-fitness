@@ -82,6 +82,8 @@ if (Capacitor.isNativePlatform()) window.TempoNative = {
     connect: () => Health.connect(),
     save: w => Health.saveWorkout(w),
     recent: days => Health.recentWorkouts({ days }).then(r => r.workouts || []),
+    /* Steps so far today, or null if the phone won't say. */
+    steps: () => Health.today().then(r => r.steps ?? null, () => null),
     settings: () => quiet(Health.openSettings())
   },
   strava: {
