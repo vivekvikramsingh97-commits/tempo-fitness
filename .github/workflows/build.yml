@@ -139,8 +139,9 @@ jobs:
   release:
     name: Publish a release
     # Every good build of main updates the release for the version in package.json.
+    # Only waits for Android, so the APK is out quickly; the iPhone files are added by ios-release when the Mac build finishes.
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    needs: [android, ios]
+    needs: [android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -154,11 +155,29 @@ jobs:
           name: Tempo ${{ steps.v.outputs.tag }}
           target_commitish: ${{ github.sha }}
           overwrite_files: true
+          fail_on_unmatched_files: false
           files: |
             dist/Tempo.apk
             dist/Tempo.aab
-            dist/Tempo-unsigned.ipa
-            dist/Tempo-simulator.app.zip
           body: |
             **Android:** download Tempo.apk on your phone and open it. Allow installs from your browser or Files app when asked.
             **iPhone:** Tempo-unsigned.ipa needs signing with your Apple ID before it will install. See the README.
+
+  ios-release:
+    name: Add iPhone files to the release
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [ios, release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with: { name: Tempo-ios, path: dist }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          overwrite_files: true
+          files: |
+            dist/Tempo-unsigned.ipa
+            dist/Tempo-simulator.app.zip
