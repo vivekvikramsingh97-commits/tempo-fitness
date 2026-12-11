@@ -9,7 +9,7 @@ const mmss = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)
 const P = window.TEMPO_ICONS || {};
 const ic = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.star || ''}</svg>`;
 /* Tempo's mark: a metronome, with the swing of its arm cut through it. */
-const logo = `<svg class="logo-m" viewBox="22 19 84 90" aria-hidden="true"><path d="M50 24H78L79 27.500 55 79.500H34ZM84.200 43.500 94 79.500H67.600ZM31 90.500H97L101 104H27Z"/></svg>`;
+const logo = `<svg class="logo-m" viewBox="0 18 104 86" aria-hidden="true"><path d="M-4 98 46 60 56 70-4 122Z"/><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M69 44 52 66" stroke-width="16"/><path d="M66 45 24 54M70 46 87 52 99 43M53 66 79 74 66 99" stroke-width="12"/></g><path d="M65.5 31a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0ZM72 24C67 19 61 21 58 24C55 27 51 28 48 26C50 31 57 33 62 30C65 28 69 28 72 29Z"/></svg>`;
 const note = (h, i = 'info') => `<div class="alert">${ic(i)}<p>${h}</p></div>`;
 /* Tempo's signature: an equaliser that fills as you go. Heights are fixed so it always looks like the same tune. */
 const WAVE = [34, 52, 44, 70, 58, 86, 64, 48, 76, 100, 72, 54, 88, 62, 42, 68, 94, 74, 50, 80, 60, 38, 66, 90, 56, 46, 78, 64, 40, 58, 84, 52];

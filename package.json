@@ -1,6 +1,6 @@
 {
   "name": "tempo-fitness",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Tempo: workouts built around your day, with camera rep counting",
   "engines": {

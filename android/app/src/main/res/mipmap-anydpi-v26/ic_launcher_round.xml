@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/tempo_black" />
+    <background android:drawable="@color/tempo_lime" />
     <foreground android:drawable="@drawable/tempo_mark" />
     <monochrome android:drawable="@drawable/tempo_mark" />
 </adaptive-icon>

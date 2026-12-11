@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="tempo_black">#0C0A0A</color>
+    <color name="tempo_lime">#8FE02A</color>
 </resources>
