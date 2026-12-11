@@ -60,13 +60,27 @@ class Counter {
 }
 const EDGES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [28, 30], [30, 32]];
 const PKG = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0', MODEL = 'https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite/resolve/main/pose_landmarker_lite.task';
+/* Full field of view: the sensor's own aspect ratio, about 1280 px on the long side, and the lowest zoom. */
+async function widest(stream) {
+  const t = stream.getVideoTracks()[0]; if (!t?.getCapabilities) return;
+  try {
+    const c = t.getCapabilities(), want = {};
+    if (c.width?.max && c.height?.max) { const k = Math.min(1, 1280 / Math.max(c.width.max, c.height.max)); want.width = { ideal: Math.round(c.width.max * k) }; want.height = { ideal: Math.round(c.height.max * k) } }
+    if (c.resizeMode?.includes?.('none')) want.resizeMode = 'none';
+    if (c.zoom?.min != null) want.advanced = [{ zoom: c.zoom.min }];
+    if (Object.keys(want).length) await t.applyConstraints(want);
+  } catch { try { const c = t.getCapabilities(); if (c.zoom?.min != null) await t.applyConstraints({ advanced: [{ zoom: c.zoom.min }] }) } catch { } }
+}
 /* One camera for the whole workout. off() releases the camera but keeps the pose model ready. */
 class Camera {
   constructor({ video, canvas, onFrame, onError }) { Object.assign(this, { video, canvas, onFrame, onError }); this.on = false; this.run = 0 }
   async start(facing = 'user') {
     const run = ++this.run; this.halt();
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('insecure'), { name: 'Insecure' });
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } } });
+    /* Ask for the camera with no size: asking for a tall 720×1280 picture made phones crop the middle of the
+       sensor, which looked zoomed in. widest() then raises the resolution at the sensor's own shape. */
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing } });
+    await widest(stream);
     if (run !== this.run) { stream.getTracks().forEach(t => t.stop()); return false }
     this.stream = stream; this.video.srcObject = stream; await this.video.play(); this.onVideo?.();
     if (!this.task) {
